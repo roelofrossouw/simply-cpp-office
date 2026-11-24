@@ -1,7 +1,7 @@
 #pragma once
 
 #include <sc/core/color.h>
-#include <sc/core/distance.h>
+#include <sc/geometry/distance.h>
 
 #include <optional>
 #include <string>

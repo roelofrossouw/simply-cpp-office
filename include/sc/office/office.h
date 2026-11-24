@@ -23,7 +23,7 @@ namespace sc::office {
         std::string name;
         std::string bytes;
 
-        // Whether it's an image sc::image reads (JPEG, PNG, GIF, BMP, TIFF, WebP), rather than a
+        // Whether it's an image sc::image::picture reads (JPEG, PNG, GIF, BMP, TIFF, WebP), rather than a
         // drawing (EMF, WMF, SVG), by its name.
         [[nodiscard]] bool raster() const;
     };

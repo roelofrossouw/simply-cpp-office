@@ -4,7 +4,7 @@
 #include <sc/office/excel_range.h>
 #include <sc/office/excel_row.h>
 
-#include <sc/core/distance.h>
+#include <sc/geometry/distance.h>
 
 #include <cstddef>
 #include <map>
