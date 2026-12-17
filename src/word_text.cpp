@@ -2,9 +2,13 @@
 // as rows of cells. The XML is matched by local name: documents differ in their prefixes.
 #include <sc/office/office.h>
 
+#include "word_doc.h"
+
 #include <sc/archive/archive.h>
+#include <sc/archive/archive_compound.h>
 #include <sc/web/xml.h>
 
+#include <fstream>
 #include <map>
 #include <optional>
 #include <stdexcept>
@@ -315,10 +319,16 @@ namespace sc::office {
     }
 
     std::string word::text(const std::filesystem::path &docx, const text_options &options) {
+        std::ifstream in{docx, std::ios::binary};
+        std::string start(8, '\0');
+        in.read(start.data(), static_cast<std::streamsize>(start.size()));
+        start.resize(static_cast<std::size_t>(std::max<std::streamsize>(in.gcount(), 0)));
+        if (archive::is_compound(start)) return detail::doc_text(archive::compound_file{docx}, options);
         return text_of(archive::open(docx), options);
     }
 
     std::string word::text_from(std::string docx, const text_options &options) {
+        if (archive::is_compound(docx)) return detail::doc_text(archive::compound_file::from_bytes(std::move(docx)), options);
         return text_of(archive::from_memory(std::move(docx)), options);
     }
 }

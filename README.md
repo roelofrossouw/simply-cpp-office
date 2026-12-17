@@ -1,6 +1,6 @@
 # simply-cpp-office
 
-`sc-office` reads Office documents: the text and pictures of a Word document (`.docx`),
+`sc-office` reads Office documents: the text and pictures of a Word document (`.docx`; the text of an older `.doc` too),
 and an Excel workbook's cells (`.xlsx`), which it writes too, as it reads and
 writes CSV files with the same access to their values. Office files are
 ZIP archives of XML (Office Open XML), read and written with sc-archive and
@@ -36,7 +36,13 @@ its cells separated by `" | "`. Content controls and text boxes are read as part
 Deleted text (tracked changes), field codes and the copies kept for older readers
 (`mc:Fallback`) are left out. At most one blank line separates paragraphs. `{.headers_footers = true,
 .notes = true}` adds the headers', footers' and notes' text after the body. `word::text_from(bytes)`
-reads a `.docx` held in memory; an old binary `.doc` throws `std::runtime_error`.
+reads a `.docx` held in memory.
+
+An older Word document (`.doc`, Word 97 to 2003, a compound file) is read too, as far as that format
+goes: a line per paragraph, a table a row per line with its cells separated by `" | "`, field
+results kept and their codes left out, the headers and footers and the notes as blocks after the
+body (no list numbers: a `.doc` keeps those in its formatting). A Word 6 or 95 document, an
+encrypted one, or a file that's neither throws `std::runtime_error`.
 
 ```cpp
 const auto text = sc::office::word::text("agreement.docx");

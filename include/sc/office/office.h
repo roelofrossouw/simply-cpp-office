@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-// Office documents: a Word document's text and pictures (.docx) here, an Excel workbook's cells
+// Office documents: a Word document's text (.docx, and .doc) and pictures (.docx) here, an Excel workbook's cells
 // (.xlsx) in excel.h, which this includes. They're ZIP archives of XML (Office Open XML), read with
 // sc-archive and sc-web.
 //
@@ -42,9 +42,12 @@ namespace sc::office {
         // a table a row per line, its cells separated by " | "; content controls and text boxes as
         // part of the text. Deleted text (tracked changes), field codes and the copies kept for older
         // readers (mc:Fallback) are left out. Spacing tidied: at most one blank line between
-        // paragraphs. Throws std::runtime_error for a file that isn't a .docx (an old .doc too).
+        // paragraphs. An older Word document (.doc, Word 97 to 2003) is read too, as far as its format
+        // goes: paragraphs, tables as rows of " | " cells, field results (no list numbers; headers and
+        // footers as one block). Throws std::runtime_error for a file that's neither (a Word 6 or 95
+        // document, an encrypted one too).
         std::string text(const std::filesystem::path &docx, const text_options &options = {});
-        // The same, for a .docx held in memory.
+        // The same, for a .docx (or .doc) held in memory.
         std::string text_from(std::string docx, const text_options &options = {});
 
         // The pictures in a Word document: those in its text first, in the order they appear (each
