@@ -6,7 +6,7 @@
 
 #include <sc/archive/archive.h>
 #include <sc/archive/archive_compound.h>
-#include <sc/web/xml.h>
+#include <sc/xml/xml.h>
 
 #include <fstream>
 #include <map>
@@ -16,7 +16,7 @@
 namespace sc::office {
     namespace {
         // An attribute by its local name, whatever its prefix ("w:val").
-        std::optional<std::string> attribute_of(const web::element &element, const std::string_view local) {
+        std::optional<std::string> attribute_of(const xml::element &element, const std::string_view local) {
             for (const auto &each: element.attributes()) {
                 const std::string_view name = each.name;
                 const auto colon = name.find(':');
@@ -25,7 +25,7 @@ namespace sc::office {
             return std::nullopt;
         }
 
-        std::optional<web::element> child_of(const std::optional<web::element> &element, const std::string_view local) {
+        std::optional<xml::element> child_of(const std::optional<xml::element> &element, const std::string_view local) {
             if (!element) return std::nullopt;
             for (const auto &child: element->children())
                 if (child.is(local)) return child;
@@ -33,7 +33,7 @@ namespace sc::office {
         }
 
         // A child's w:val ("<w:numId w:val="3"/>").
-        std::optional<std::string> value_of(const std::optional<web::element> &element, const std::string_view local) {
+        std::optional<std::string> value_of(const std::optional<xml::element> &element, const std::string_view local) {
             const auto child = child_of(element, local);
             return child ? attribute_of(*child, "val") : std::nullopt;
         }
@@ -48,7 +48,7 @@ namespace sc::office {
         }
 
         // Every element of a local name, in document order.
-        void all_named(const web::element &element, const std::string_view local, std::vector<web::element> &out) {
+        void all_named(const xml::element &element, const std::string_view local, std::vector<xml::element> &out) {
             for (const auto &child: element.children()) {
                 if (child.is(local)) out.push_back(child);
                 all_named(child, local, out);
@@ -90,12 +90,12 @@ namespace sc::office {
         // The text of a document's parts, with the numbering its lists and styles give.
         class reader {
         public:
-            reader(const std::optional<web::document> &numbering, const std::optional<web::document> &styles) {
+            reader(const std::optional<xml::document> &numbering, const std::optional<xml::document> &styles) {
                 if (numbering) read_numbering(numbering->root());
                 if (styles) read_styles(styles->root());
             }
 
-            void walk(const web::element &element) {
+            void walk(const xml::element &element) {
                 for (const auto &child: element.children()) {
                     const auto name = child.name();
                     // Left out: the copies kept for older readers, deleted text, field codes, properties
@@ -164,15 +164,15 @@ namespace sc::office {
                 std::optional<std::string> num_id, ilvl, based_on;
             };
 
-            void read_numbering(const web::element &root) {
-                std::vector<web::element> abstracts, lists;
+            void read_numbering(const xml::element &root) {
+                std::vector<xml::element> abstracts, lists;
                 all_named(root, "abstractNum", abstracts);
                 all_named(root, "num", lists);
                 for (const auto &abstract: abstracts) {
                     const auto id = attribute_of(abstract, "abstractNumId").value_or("");
                     for (const auto &each: abstract.children()) {
                         if (!each.is("lvl")) continue;
-                        const std::optional<web::element> lvl{each};
+                        const std::optional<xml::element> lvl{each};
                         level made;
                         made.start = number_of(value_of(lvl, "start"), 1);
                         made.format = value_of(lvl, "numFmt").value_or("decimal");
@@ -183,7 +183,7 @@ namespace sc::office {
                     }
                 }
                 for (const auto &each: lists) {
-                    const std::optional<web::element> num{each};
+                    const std::optional<xml::element> num{each};
                     list made;
                     made.abstract = value_of(num, "abstractNumId").value_or("");
                     for (const auto &override_: each.children()) {
@@ -195,11 +195,11 @@ namespace sc::office {
                 }
             }
 
-            void read_styles(const web::element &root) {
-                std::vector<web::element> all;
+            void read_styles(const xml::element &root) {
+                std::vector<xml::element> all;
                 all_named(root, "style", all);
                 for (const auto &each: all) {
-                    const std::optional<web::element> element{each};
+                    const std::optional<xml::element> element{each};
                     const auto numbering = child_of(child_of(element, "pPr"), "numPr");
                     styles_[attribute_of(each, "styleId").value_or("")] = {value_of(numbering, "numId"), value_of(numbering, "ilvl"),
                                                                             value_of(element, "basedOn")};
@@ -208,7 +208,7 @@ namespace sc::office {
 
             // A paragraph's list number as Word shows it ("4.1. "), counted on; empty outside a list,
             // and for bullets.
-            std::string number(const web::element &paragraph) {
+            std::string number(const xml::element &paragraph) {
                 const auto properties = child_of(std::optional{paragraph}, "pPr");
                 const auto direct = child_of(properties, "numPr");
                 auto list_id = value_of(direct, "numId");
@@ -272,10 +272,10 @@ namespace sc::office {
             std::string text_;
         };
 
-        std::optional<web::document> part(const archive::reader &docx, const std::string &path) {
+        std::optional<xml::document> part(const archive::reader &docx, const std::string &path) {
             if (!docx.contains(path)) return std::nullopt;
             try {
-                return web::document::parse(docx.read(path));
+                return xml::document::parse(docx.read(path));
             } catch (const std::exception &) {
                 return std::nullopt; // a damaged part: read without it
             }

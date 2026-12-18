@@ -4,7 +4,7 @@
 and an Excel workbook's cells (`.xlsx`), which it writes too, as it reads and
 writes CSV files with the same access to their values. Office files are
 ZIP archives of XML (Office Open XML), read and written with sc-archive and
-sc-web.
+sc-xml.
 
 **Documentation:** the [simply-cpp wiki](https://github.com/roelofrossouw/simply-cpp/wiki) has an [Office guide](https://github.com/roelofrossouw/simply-cpp/wiki/Office) and the [sc-office reference](https://github.com/roelofrossouw/simply-cpp/wiki/Reference-sc-office).
 

@@ -12,7 +12,7 @@
 #include <string>
 
 // Excel workbooks (.xlsx): sheets of cells, each with its value and formula, read and written. A
-// workbook is a ZIP archive of XML (Office Open XML), read and written with sc-archive and sc-web.
+// workbook is a ZIP archive of XML (Office Open XML), read and written with sc-archive and sc-xml.
 // Cells have a style (font family, size, colour, bold, italic, strikethrough and underline; a
 // background; borders; alignment; a number format), columns a width and rows a height (either can
 // be hidden), cells can be merged, panes frozen and a range given an AutoFilter; no pictures. Workbooks, sheets and rows work like the

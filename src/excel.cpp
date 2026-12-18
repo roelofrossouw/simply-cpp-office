@@ -2,7 +2,7 @@
 #include "excel_sheet_names.h"
 
 #include <sc/archive/archive.h>
-#include <sc/web/xml.h>
+#include <sc/xml/xml.h>
 
 #include <algorithm>
 #include <atomic>
@@ -24,7 +24,7 @@
 namespace sc::office::excel {
     namespace {
         // An attribute by its local name, whatever its namespace prefix ("r:id" is usual).
-        std::string attribute_named(const web::element &element, const std::string_view local) {
+        std::string attribute_named(const xml::element &element, const std::string_view local) {
             for (const auto &each: element.attributes()) {
                 const std::string_view name = each.name;
                 const auto colon = name.find(':');
@@ -70,7 +70,7 @@ namespace sc::office::excel {
         }
 
         // A shared or inline string (<si>, <is>): its <t>, or its runs' <t>s; phonetic hints left out.
-        std::string string_item(const web::element &item) {
+        std::string string_item(const xml::element &item) {
             std::string text;
             for (const auto &part: item.children()) {
                 if (part.is("t")) {
@@ -208,7 +208,7 @@ namespace sc::office::excel {
 
         // A colour as styles.xml gives one: rgb="FFC00000", theme="4" (with a tint="0.4"), indexed="10".
         // Automatic, or one that can't be told, is none.
-        std::optional<sc::color> color_of(const web::element &c, const std::vector<sc::color> &theme) {
+        std::optional<sc::color> color_of(const xml::element &c, const std::vector<sc::color> &theme) {
             std::optional<sc::color> found;
             if (const auto rgb = c["rgb"]; !rgb.empty()) {
                 found = hex_color(rgb);
@@ -225,7 +225,7 @@ namespace sc::office::excel {
         // the six accents, then the two hyperlink colours.
         std::vector<sc::color> theme_colors(const archive::reader &book, const std::string &path) {
             if (path.empty() || !book.contains(path)) return {};
-            const auto document = web::document::parse(book.read(path));
+            const auto document = xml::document::parse(book.read(path));
             const auto elements = document.root().child("themeElements");
             const auto scheme = elements ? elements->child("clrScheme") : std::nullopt;
             if (!scheme) return {};
@@ -268,7 +268,7 @@ namespace sc::office::excel {
         Kind named_or(Kind (*named)(std::string_view), const std::string_view name, const Kind otherwise);
 
         // An xf's <alignment horizontal="center" vertical="top" wrapText="1" indent="2"/>.
-        alignment alignment_of(const web::element &xf) {
+        alignment alignment_of(const xml::element &xf) {
             alignment made;
             const auto element = xf.child("alignment");
             if (!element) return made;
@@ -287,10 +287,10 @@ namespace sc::office::excel {
         }
 
         // Whether a font's <b/>, <i/> ... is there and on (val="0" or "false" turns it off).
-        bool on(const std::optional<web::element> &flag) { return flag && (*flag)["val"] != "0" && (*flag)["val"] != "false"; }
+        bool on(const std::optional<xml::element> &flag) { return flag && (*flag)["val"] != "0" && (*flag)["val"] != "false"; }
 
         // A border's side: <left style="thin"><color rgb="FF000000"/></left>.
-        edge edge_of(const std::optional<web::element> &side, const std::vector<sc::color> &theme) {
+        edge edge_of(const std::optional<xml::element> &side, const std::vector<sc::color> &theme) {
             edge made;
             if (!side || (*side)["style"].empty()) return made;
             made.line = named_or(line_named, (*side)["style"], line::thin);
@@ -302,7 +302,7 @@ namespace sc::office::excel {
         // workbook's default font is left unset.
         std::vector<style> styles_of(const archive::reader &book, const std::string &path, const std::vector<sc::color> &theme) {
             if (path.empty() || !book.contains(path)) return {};
-            const auto document = web::document::parse(book.read(path));
+            const auto document = xml::document::parse(book.read(path));
             const auto &root = document.root();
             std::vector<font> fonts;
             if (const auto list = root.child("fonts")) {
@@ -380,7 +380,7 @@ namespace sc::office::excel {
             address from;
         };
 
-        value cell_value(const web::element &c, const std::vector<std::string> &shared) {
+        value cell_value(const xml::element &c, const std::vector<std::string> &shared) {
             const std::string_view type = c["t"];
             if (type == "inlineStr") {
                 if (const auto is = c.child("is")) return string_item(*is);
@@ -401,7 +401,7 @@ namespace sc::office::excel {
         }
 
         // A cell's formula, with "=": its own, or the one it shares, moved to it.
-        std::string cell_formula(const web::element &c, const address where, std::map<std::string, shared_formula> &formulas) {
+        std::string cell_formula(const xml::element &c, const address where, std::map<std::string, shared_formula> &formulas) {
             const auto f = c.child("f");
             if (!f) return {};
             auto text = unescaped(f->text());
@@ -421,7 +421,7 @@ namespace sc::office::excel {
                        const std::vector<style> &styles) {
             sheet out{std::move(name)};
             if (!book.contains(path)) return out;
-            const auto document = web::document::parse(book.read(path));
+            const auto document = xml::document::parse(book.read(path));
             // Columns given a width; others (styled only) keep Excel's default.
             if (const auto columns = document.root().child("cols")) {
                 for (const auto &col: columns->children("col")) {
@@ -498,7 +498,7 @@ namespace sc::office::excel {
             std::map<std::string, std::string> targets; // relationship id -> part
             std::string styles_path, theme_path;
             if (book.contains("xl/_rels/workbook.xml.rels")) {
-                const auto rels = web::document::parse(book.read("xl/_rels/workbook.xml.rels"));
+                const auto rels = xml::document::parse(book.read("xl/_rels/workbook.xml.rels"));
                 for (const auto &relationship: rels.root().children("Relationship")) {
                     if (relationship["TargetMode"] == "External") continue;
                     auto path = part_path("xl/", relationship["Target"]);
@@ -510,12 +510,12 @@ namespace sc::office::excel {
             const auto styles = styles_of(book, styles_path, theme_colors(book, theme_path));
             std::vector<std::string> shared;
             if (book.contains("xl/sharedStrings.xml")) {
-                const auto strings = web::document::parse(book.read("xl/sharedStrings.xml"));
+                const auto strings = xml::document::parse(book.read("xl/sharedStrings.xml"));
                 for (const auto &item: strings.root().children("si")) shared.push_back(string_item(item));
             }
 
             std::deque<sheet> out;
-            const auto document = web::document::parse(book.read("xl/workbook.xml"));
+            const auto document = xml::document::parse(book.read("xl/workbook.xml"));
             if (const auto sheets = document.root().child("sheets")) {
                 for (const auto &each: sheets->children("sheet")) {
                     const auto target = targets.find(attribute_named(each, "id"));
@@ -778,7 +778,7 @@ namespace sc::office::excel {
         }
 
         // A 1-based ss:Index (or Index) attribute, as a 0-based position; fallback when there's none.
-        std::size_t index_of(const web::element &element, const std::size_t fallback) {
+        std::size_t index_of(const xml::element &element, const std::size_t fallback) {
             const auto text = attribute_named(element, "Index");
             if (text.empty()) return fallback;
             std::size_t value = 0;
@@ -791,7 +791,7 @@ namespace sc::office::excel {
         // one, ss:MergeAcross, moves on past it), each <Data>'s value by its ss:Type: Number as a
         // number, DateTime as Excel's day number, Boolean as true/false, the rest as text. Formulas
         // (R1C1, ss:Formula) aren't kept: the value is what Excel last calculated.
-        workbook from_spreadsheetml(const web::document &document) {
+        workbook from_spreadsheetml(const xml::document &document) {
             const auto root = document.root();
             if (!root.is("Workbook")) throw std::runtime_error("excel: an XML file that isn't an XML Spreadsheet (no <Workbook>)");
             workbook book;
@@ -872,11 +872,11 @@ namespace sc::office::excel {
         }
 
         // Parsed as it is, else with its bare "&" and "<" escaped (escaped_markup()).
-        web::document parsed_spreadsheetml(const std::string &xml) {
+        xml::document parsed_spreadsheetml(const std::string &xml) {
             try {
-                return web::document::parse(xml);
-            } catch (const web::error &) {
-                return web::document::parse(escaped_markup(xml));
+                return xml::document::parse(xml);
+            } catch (const xml::error &) {
+                return xml::document::parse(escaped_markup(xml));
             }
         }
 

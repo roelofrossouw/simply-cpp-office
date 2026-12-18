@@ -9,7 +9,7 @@
 
 // Office documents: a Word document's text (.docx, and .doc) and pictures (.docx) here, an Excel workbook's cells
 // (.xlsx) in excel.h, which this includes. They're ZIP archives of XML (Office Open XML), read with
-// sc-archive and sc-web.
+// sc-archive and sc-xml.
 //
 //     const auto agreement = sc::office::word::text("agreement.docx"); // "4.1.2 the Purchaser ..."
 //     for (const auto &picture: sc::office::word::images("statement.docx"))

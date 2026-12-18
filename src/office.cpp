@@ -2,7 +2,7 @@
 
 #include <sc/archive/archive.h>
 #include <sc/core/core.h>
-#include <sc/web/xml.h>
+#include <sc/xml/xml.h>
 
 #include <algorithm>
 #include <map>
@@ -12,7 +12,7 @@
 namespace sc::office {
     namespace {
         // An attribute by its local name, whatever its namespace prefix ("r:embed" is usual).
-        std::string attribute_named(const web::element &element, const std::string_view local) {
+        std::string attribute_named(const xml::element &element, const std::string_view local) {
             for (const auto &each: element.attributes()) {
                 const std::string_view name = each.name;
                 const auto colon = name.find(':');
@@ -23,7 +23,7 @@ namespace sc::office {
 
         // The relationship ids of the pictures placed in the text, in order: DrawingML's
         // <a:blip r:embed> and the older VML's <v:imagedata r:id>.
-        void placed(const web::element &element, std::vector<std::string> &ids) {
+        void placed(const xml::element &element, std::vector<std::string> &ids) {
             if (element.is("blip")) {
                 if (auto id = attribute_named(element, "embed"); !id.empty()) ids.push_back(std::move(id));
             } else if (element.is("imagedata")) {
@@ -36,7 +36,7 @@ namespace sc::office {
         std::map<std::string, std::string> picture_targets(const archive::reader &docx) {
             std::map<std::string, std::string> targets;
             if (!docx.contains("word/_rels/document.xml.rels")) return targets;
-            const auto rels = web::document::parse(docx.read("word/_rels/document.xml.rels"));
+            const auto rels = xml::document::parse(docx.read("word/_rels/document.xml.rels"));
             for (const auto &relationship: rels.root().children("Relationship")) {
                 if (relationship["TargetMode"] == "External" || !relationship["Type"].ends_with("/image")) continue;
                 std::string target{relationship["Target"]};
@@ -50,7 +50,7 @@ namespace sc::office {
             if (!docx.contains("word/document.xml")) throw std::runtime_error("Word: not a .docx (no word/document.xml)");
             const auto targets = picture_targets(docx);
             std::vector<std::string> ids;
-            placed(web::document::parse(docx.read("word/document.xml")).root(), ids);
+            placed(xml::document::parse(docx.read("word/document.xml")).root(), ids);
 
             std::vector<picture> out;
             std::set<std::string> taken;
